@@ -18,6 +18,7 @@ interface HistoryRun {
   finishedAt: string;
   duration: string;
   trigger: 'Scheduled' | 'Manual';
+  executedBy?: string;   // only set when trigger === 'Manual'
   observations?: string;
 }
 
@@ -55,6 +56,9 @@ function generateExecutionHistory(job: Job): HistoryRun[] {
     // Only attach observations when status is Failed
     const obs = status === 'Failed' ? (observationsBySeqIdx[seqIdx] ?? 'An unexpected error occurred during execution.') : undefined;
 
+    const isManual  = i % 4 === 2;
+    const manualUsers = ['alice.chen', 'dev-ops-bot', 'raj.patel', 'priya.k', 'system-admin'];
+
     runs.push({
       runNumber,
       runId: `RUN-${String(runNumber).padStart(3, '0')}`,
@@ -62,7 +66,8 @@ function generateExecutionHistory(job: Job): HistoryRun[] {
       startedAt: runDate.toISOString().replace('T', ' ').substring(0, 19) + ' UTC',
       finishedAt: isInProgress ? '—' : finishDate.toISOString().replace('T', ' ').substring(0, 19) + ' UTC',
       duration: isInProgress ? 'In Progress' : `${durationMinutes}m ${durationSeconds}s`,
-      trigger: i % 4 === 2 ? 'Manual' : 'Scheduled',
+      trigger: isManual ? 'Manual' : 'Scheduled',
+      executedBy: isManual ? manualUsers[Math.floor(i / 4) % manualUsers.length] : undefined,
       observations: obs,
     });
   }
@@ -106,7 +111,7 @@ function ExpandedRunDetails({ run }: { run: HistoryRun }) {
       exit={{ opacity: 0 }}
       transition={{ duration: 0.15 }}
     >
-      <td colSpan={6} className="px-0 py-0">
+      <td colSpan={7} className="px-0 py-0">
         <div className="mx-6 mb-4 p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700/60">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
@@ -359,7 +364,8 @@ export default function PipelineDetails() {
                 <th className="px-6 py-3 font-semibold tracking-wider">Status</th>
                 <th className="px-6 py-3 font-semibold tracking-wider whitespace-nowrap">Started At</th>
                 <th className="px-6 py-3 font-semibold tracking-wider">Duration</th>
-                <th className="px-6 py-3 font-semibold tracking-wider">Triggered By</th>
+                <th className="px-6 py-3 font-semibold tracking-wider">Mode</th>
+                <th className="px-6 py-3 font-semibold tracking-wider">Executed By</th>
                 <th className="px-6 py-3 font-semibold tracking-wider w-10"></th>
               </tr>
             </thead>
@@ -400,9 +406,24 @@ export default function PipelineDetails() {
                         <div className="flex items-center gap-1.5">
                           {run.trigger === 'Scheduled'
                             ? <Zap className="w-3.5 h-3.5 text-slate-400" />
-                            : <User className="w-3.5 h-3.5 text-slate-400" />}
-                          <span className="text-xs text-slate-600 dark:text-slate-400">{run.trigger}</span>
+                            : <User className="w-3.5 h-3.5 text-blue-400" />}
+                          <span className={cn(
+                            'text-xs font-medium',
+                            run.trigger === 'Manual' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-600 dark:text-slate-400'
+                          )}>
+                            {run.trigger}
+                          </span>
                         </div>
+                      </td>
+                      <td className="px-6 py-4">
+                        {run.executedBy ? (
+                          <span className="inline-flex items-center gap-1.5 text-xs font-mono text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded-md">
+                            <User className="w-3 h-3 text-slate-400" />
+                            {run.executedBy}
+                          </span>
+                        ) : (
+                          <span className="text-xs text-slate-300 dark:text-slate-600">—</span>
+                        )}
                       </td>
                       <td className="px-6 py-4 text-slate-400">
                         {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}

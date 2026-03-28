@@ -247,3 +247,122 @@ export const generateHeatmapData = (): ActivityDay[] => {
 };
 
 export const MOCK_HEATMAP = generateHeatmapData();
+
+// ── Historical schema breakdown snapshots ─────────────────────────────────
+
+export interface HistoricalSnapshot {
+  date: string;           // e.g. "2026-03-11"
+  inSyncPct: number;
+  issues: SchemaIssue[];
+}
+
+export const SCHEMA_HISTORY: Record<string, HistoricalSnapshot[]> = {
+  public: [
+    {
+      date: '2026-03-17',
+      inSyncPct: 96,
+      issues: [
+        { table: 'users', issue: 'Schema version drift', severity: 'warning', detail: '2 new columns not yet mirrored (added_at, verified_flag).', lastDetected: '1 day ago' },
+        { table: 'sessions', issue: 'Index missing on destination', severity: 'warning', detail: 'idx_sessions_user_id present in source but absent in destination causing slow join queries.', lastDetected: '1 day ago' },
+      ],
+    },
+    {
+      date: '2026-03-10',
+      inSyncPct: 100,
+      issues: [],
+    },
+    {
+      date: '2026-03-03',
+      inSyncPct: 91,
+      issues: [
+        { table: 'users', issue: 'Constraint mismatch', severity: 'error', detail: 'NOT NULL constraint on `email` is missing in destination replica.', lastDetected: '8 days ago' },
+      ],
+    },
+  ],
+  analytics: [
+    {
+      date: '2026-03-17',
+      inSyncPct: 78,
+      issues: [
+        { table: 'daily_revenue', issue: 'Row count mismatch', severity: 'error', detail: 'Source had 51 200 rows; destination had 50 900 — delta of 300.', lastDetected: '1 day ago' },
+        { table: 'weekly_cohorts', issue: 'Transformation failure', severity: 'error', detail: 'dbt model cohort_retention failed on 2026-03-17 run — division by zero in retention_rate calculation.', lastDetected: '1 day ago' },
+      ],
+    },
+    {
+      date: '2026-03-10',
+      inSyncPct: 92,
+      issues: [
+        { table: 'funnel_events', issue: 'Late-arriving data', severity: 'warning', detail: 'Events from EU cluster arriving ~40 min late, causing incorrect daily aggregates.', lastDetected: '8 days ago' },
+      ],
+    },
+    {
+      date: '2026-03-03',
+      inSyncPct: 100,
+      issues: [],
+    },
+    {
+      date: '2026-02-24',
+      inSyncPct: 88,
+      issues: [
+        { table: 'ad_impressions', issue: 'Duplicates in destination', severity: 'error', detail: 'Idempotency key missing — pipeline re-run on 2026-02-24 inserted 14 000 duplicate rows.', lastDetected: '15 days ago' },
+      ],
+    },
+  ],
+  legacy: [
+    {
+      date: '2026-03-17',
+      inSyncPct: 65,
+      issues: [
+        { table: 'product_catalog', issue: 'Column type mismatch', severity: 'error', detail: 'unit_price NUMERIC(12,4) vs VARCHAR(50) — cast failures blocking inserts.', lastDetected: '1 day ago' },
+        { table: 'order_history', issue: 'Duplicate PKs', severity: 'error', detail: '512 duplicate order_id values after partial retry on 2026-03-16.', lastDetected: '1 day ago' },
+      ],
+    },
+    {
+      date: '2026-03-10',
+      inSyncPct: 72,
+      issues: [
+        { table: 'product_catalog', issue: 'Column type mismatch', severity: 'error', detail: 'Same type mismatch on unit_price, unresolved from previous sprint.', lastDetected: '8 days ago' },
+      ],
+    },
+    {
+      date: '2026-03-03',
+      inSyncPct: 80,
+      issues: [
+        { table: 'inventory', issue: 'Stale data', severity: 'warning', detail: 'Sync halted for 6 hours on 2026-03-02 due to source DB maintenance window overrun.', lastDetected: '15 days ago' },
+      ],
+    },
+  ],
+  staging: [
+    {
+      date: '2026-03-17', inSyncPct: 100, issues: [],
+    },
+    {
+      date: '2026-03-10', inSyncPct: 100, issues: [],
+    },
+    {
+      date: '2026-03-03',
+      inSyncPct: 97,
+      issues: [
+        { table: 'stg_events', issue: 'Schema drift', severity: 'warning', detail: 'Source added `user_agent` column on 2026-03-02; destination not yet updated.', lastDetected: '15 days ago' },
+      ],
+    },
+  ],
+  presentation: [
+    {
+      date: '2026-03-17',
+      inSyncPct: 93,
+      issues: [
+        { table: 'dim_customers', issue: 'Staleness threshold exceeded', severity: 'warning', detail: 'Destination refreshed 28 min ago; SLA is 15 min.', lastDetected: '1 day ago' },
+      ],
+    },
+    {
+      date: '2026-03-10', inSyncPct: 95,
+      issues: [
+        { table: 'fact_orders', issue: 'Partial load', severity: 'warning', detail: 'Load job completed with 2 skipped batches due to memory pressure on destination cluster.', lastDetected: '8 days ago' },
+      ],
+    },
+    {
+      date: '2026-03-03', inSyncPct: 100, issues: [],
+    },
+  ],
+};

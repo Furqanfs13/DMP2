@@ -4,7 +4,7 @@ import { Clock, ArrowRight } from 'lucide-react';
 import { cn } from '../utils';
 import { useNavigate } from 'react-router';
 
-export function JobCard({ job }: { job: Job }) {
+export function JobCard({ job, disableNavigate }: { job: Job; disableNavigate?: boolean }) {
   const navigate = useNavigate();
 
   const statusBadge = {
@@ -14,7 +14,6 @@ export function JobCard({ job }: { job: Job }) {
     Pending:   'bg-slate-50 text-slate-700 border-slate-200 dark:bg-slate-500/10 dark:text-slate-400 dark:border-slate-500/20',
   }[job.status];
 
-  // Left accent strip colour per status
   const accentBar = {
     Completed: 'bg-emerald-500',
     Running:   'bg-blue-500',
@@ -22,7 +21,6 @@ export function JobCard({ job }: { job: Job }) {
     Pending:   'bg-transparent',
   }[job.status];
 
-  // Subtle card tint per status
   const cardTint = {
     Completed: 'bg-emerald-50/60 dark:bg-emerald-500/5 border-emerald-200/80 dark:border-emerald-500/15',
     Running:   'bg-blue-50/60 dark:bg-blue-500/5 border-blue-200/80 dark:border-blue-500/15',
@@ -31,11 +29,7 @@ export function JobCard({ job }: { job: Job }) {
   }[job.status];
 
   return (
-    <div className={cn(
-      'relative rounded-xl shadow-sm overflow-hidden transition-all hover:shadow-md border flex',
-      cardTint
-    )}>
-      {/* Coloured left accent bar */}
+    <div className={cn('relative rounded-xl shadow-sm overflow-hidden transition-all hover:shadow-md border flex', cardTint)}>
       <div className={cn('w-1 flex-shrink-0 self-stretch rounded-l-xl', accentBar)} />
 
       <div className="flex-1 p-4 sm:p-5 flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center select-none">
@@ -56,13 +50,15 @@ export function JobCard({ job }: { job: Job }) {
             {job.status === 'Running' && <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />}
             {job.status}
           </div>
-          <button
-            onClick={() => navigate(`/pipeline/${job.id}`)}
-            className="flex items-center gap-1.5 px-4 py-2 bg-white/70 hover:bg-white dark:bg-slate-800 dark:hover:bg-slate-700 text-sm font-medium rounded-lg transition-colors text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 shadow-sm"
-          >
-            View Details
-            <ArrowRight className="w-4 h-4" />
-          </button>
+          {!disableNavigate && (
+            <button
+              onClick={() => navigate(`/pipeline/${job.id}`)}
+              className="flex items-center gap-1.5 px-4 py-2 bg-white/70 hover:bg-white dark:bg-slate-800 dark:hover:bg-slate-700 text-sm font-medium rounded-lg transition-colors text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 shadow-sm"
+            >
+              View Details
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          )}
         </div>
       </div>
     </div>

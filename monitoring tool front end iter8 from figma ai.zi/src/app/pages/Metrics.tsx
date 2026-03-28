@@ -1,10 +1,10 @@
 import React, { useState, useMemo } from 'react';
-import { MOCK_METRICS, MOCK_DERIVED_FIELDS, MOCK_JOBS, SCHEMA_ISSUES } from '../data';
+import { MOCK_METRICS, MOCK_DERIVED_FIELDS, MOCK_JOBS, SCHEMA_ISSUES, SCHEMA_HISTORY } from '../data';
 import { cn } from '../utils';
 import {
   Database, TableProperties, AlertCircle, CheckCircle2, Search,
   RefreshCcw, X, ArrowUpDown, ChevronUp, ChevronDown,
-  GitBranch, BarChart3, Clock, AlertTriangle,
+  GitBranch, BarChart3, Clock, AlertTriangle, History, ArrowLeft,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
@@ -221,6 +221,148 @@ function SchemaSyncStatus({
   );
 }
 
+// ── Historical Breakdown Panel (slide-over) ────────────────────────────────
+
+function HistoricalBreakdownPanel({
+  schemaName,
+  onClose,
+}: {
+  schemaName: string;
+  onClose: () => void;
+}) {
+  const snapshots = SCHEMA_HISTORY[schemaName] ?? [];
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, x: 40 }}
+      animate={{ opacity: 1, x: 0 }}
+      exit={{ opacity: 0, x: 40 }}
+      transition={{ duration: 0.22, ease: 'easeOut' }}
+      className="fixed inset-y-0 right-0 z-50 w-full max-w-lg shadow-2xl flex flex-col bg-white dark:bg-[#0f141e] border-l border-slate-200 dark:border-slate-800"
+    >
+      {/* Header */}
+      <div className="flex items-center gap-3 px-6 py-5 border-b border-slate-200 dark:border-slate-800 flex-shrink-0">
+        <button
+          onClick={onClose}
+          className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+        >
+          <ArrowLeft className="w-4 h-4" />
+        </button>
+        <div>
+          <h2 className="text-base font-semibold text-slate-900 dark:text-white capitalize">
+            {schemaName} — Historical Breakdown
+          </h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            Past sync health snapshots for this schema
+          </p>
+        </div>
+        <button
+          onClick={onClose}
+          className="ml-auto p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      </div>
+
+      {/* Body */}
+      <div className="flex-1 overflow-y-auto px-6 py-5 space-y-6">
+        {snapshots.length === 0 ? (
+          <div className="flex flex-col items-center justify-center gap-3 py-16 text-center">
+            <span className="text-4xl">📭</span>
+            <p className="text-sm text-slate-500 dark:text-slate-400">No historical snapshots found for this schema.</p>
+          </div>
+        ) : (
+          snapshots.map((snap, si) => (
+            <motion.div
+              key={snap.date}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: si * 0.06 }}
+              className="rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden"
+            >
+              {/* Snapshot header */}
+              <div className="flex items-center gap-3 px-4 py-3 bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800">
+                <History className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
+                <span className="text-sm font-semibold text-slate-700 dark:text-slate-300">{snap.date}</span>
+                <span className={cn(
+                  'ml-auto text-xs font-bold px-2 py-0.5 rounded-full border',
+                  snap.inSyncPct === 100
+                    ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-500/20'
+                    : snap.inSyncPct >= 90
+                    ? 'bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-500/20'
+                    : 'bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-200 dark:border-rose-500/20'
+                )}>
+                  {snap.inSyncPct}% in sync
+                </span>
+              </div>
+
+              {/* Progress bar */}
+              <div className="px-4 pt-3 pb-1">
+                <div className="h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                  <div
+                    className={cn(
+                      'h-full rounded-full transition-all',
+                      snap.inSyncPct === 100 ? 'bg-emerald-500' :
+                      snap.inSyncPct >= 90   ? 'bg-amber-400' :
+                      snap.inSyncPct >= 75   ? 'bg-orange-400' : 'bg-rose-500'
+                    )}
+                    style={{ width: `${snap.inSyncPct}%` }}
+                  />
+                </div>
+              </div>
+
+              {/* Issues or all-clear */}
+              <div className="px-4 pb-4 pt-2">
+                {snap.issues.length === 0 ? (
+                  <div className="flex items-center gap-2 text-xs text-emerald-600 dark:text-emerald-400 py-1">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    All tables in sync — no issues recorded.
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-2">
+                    {snap.issues.map((issue, ii) => (
+                      <div
+                        key={ii}
+                        className={cn(
+                          'rounded-lg border p-3 flex gap-2.5 text-xs',
+                          issue.severity === 'error'
+                            ? 'bg-rose-50 dark:bg-rose-500/10 border-rose-200 dark:border-rose-500/25'
+                            : 'bg-amber-50 dark:bg-amber-500/10 border-amber-200 dark:border-amber-500/25'
+                        )}
+                      >
+                        <div className="flex-shrink-0 mt-0.5">
+                          {issue.severity === 'error'
+                            ? <AlertCircle className="w-3.5 h-3.5 text-rose-500 dark:text-rose-400" />
+                            : <AlertTriangle className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400" />}
+                        </div>
+                        <div className="flex flex-col gap-0.5 min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="font-mono text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded text-[11px]">
+                              {issue.table}
+                            </span>
+                            <span className={cn(
+                              'font-bold uppercase tracking-wider text-[10px]',
+                              issue.severity === 'error' ? 'text-rose-600 dark:text-rose-400' : 'text-amber-600 dark:text-amber-400'
+                            )}>
+                              {issue.severity}
+                            </span>
+                          </div>
+                          <p className="font-semibold text-slate-800 dark:text-slate-200">{issue.issue}</p>
+                          <p className="text-slate-600 dark:text-slate-400 leading-relaxed">{issue.detail}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </motion.div>
+          ))
+        )}
+      </div>
+    </motion.div>
+  );
+}
+
 // ── Schema Sync Breakdown (right panel) ───────────────────────────────────
 
 // Witty per-schema healthy messages so each 100% schema gets its own flavour
@@ -237,14 +379,28 @@ function SchemaSyncBreakdown({ schemas, selectedSchema }: {
   schemas: typeof MOCK_METRICS.schemas;
   selectedSchema: string;
 }) {
+  const [showHistory, setShowHistory] = useState(false);
   const issues = SCHEMA_ISSUES[selectedSchema] ?? [];
   const schemaData = schemas.find(s => s.name === selectedSchema);
   const isSelectedHealthy = schemaData?.inSyncPct === 100;
   const quip = HEALTHY_QUIPS[selectedSchema] ?? DEFAULT_QUIP;
+  const hasHistory = (SCHEMA_HISTORY[selectedSchema] ?? []).length > 0;
 
   return (
     <div className="bg-white dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm p-6 flex flex-col h-full">
-      <h3 className="text-base font-semibold text-slate-900 dark:text-white mb-5">Schema Sync Breakdown</h3>
+      {/* Panel header with Historical Breakdown link */}
+      <div className="flex items-center justify-between mb-5">
+        <h3 className="text-base font-semibold text-slate-900 dark:text-white">Schema Sync Breakdown</h3>
+        {hasHistory && (
+          <button
+            onClick={() => setShowHistory(true)}
+            className="flex items-center gap-1.5 text-xs font-medium text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 transition-colors group"
+          >
+            <History className="w-3.5 h-3.5 group-hover:rotate-12 transition-transform" />
+            Historical Breakdown
+          </button>
+        )}
+      </div>
 
       {isSelectedHealthy ? (
         /* Selected schema is 100% — per-schema happy state */
@@ -344,6 +500,23 @@ function SchemaSyncBreakdown({ schemas, selectedSchema }: {
           </motion.div>
         </AnimatePresence>
       )}
+
+      {/* Historical Breakdown slide-over */}
+      <AnimatePresence>
+        {showHistory && (
+          <>
+            <motion.div
+              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+              className="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-sm"
+              onClick={() => setShowHistory(false)}
+            />
+            <HistoricalBreakdownPanel
+              schemaName={selectedSchema}
+              onClose={() => setShowHistory(false)}
+            />
+          </>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
